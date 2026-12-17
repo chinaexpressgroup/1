@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VORTIX — Cryogenic Centrifugal Pump</title>
+  <style>
+    :root {
+      --bg-top: #001836;
+      --bg-bottom: #020A18;
+      --accent: #2BC4D4;
+      --accent-dark: #136F82;
+      --text-main: #FFFFFF;
+      --text-muted: #9FB4CC;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Scroll Track */
+    .scroll-track {
+      position: relative;
+      height: 500vh;
+      width: 100%;
+    }
+
+    /* Sticky Viewport */
+    .stage {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 48%, rgba(43, 196, 212, 0.10) 0%, rgba(0, 24, 54, 0.4) 45%, #020A18 100%);
+    }
+
+    /* Fixed Pump Stack Container */
+    .pump-container {
+      position: relative;
+      width: min(86vw, 1080px);
+      aspect-ratio: 16 / 9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transform: translateY(-4vh);
+    }
+
+    .pump-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      will-change: transform, opacity;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    /* Exact z-index stacking order */
+    #layer-2 { z-index: 1; } /* Cutaway Shell (Back) */
+    #layer-4 { z-index: 2; } /* Shaft & Motor */
+    #layer-3 { z-index: 3; } /* Impellers & Inducer */
+    #layer-1 { z-index: 4; } /* Outer Frosted Casing (Front) */
+
+    /* Stage Text Cards */
+    .copy-layer {
+      position: absolute;
+      bottom: 6vh;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(90vw, 720px);
+      text-align: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .copy-card {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      background: rgba(2, 10, 24, 0.62);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(43, 196, 212, 0.22);
+      border-radius: 14px;
+      padding: 20px 28px;
+    }
+
+    .copy-card.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .copy-card h2 {
+      font-size: clamp(20px, 2.6vw, 30px);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin-bottom: 8px;
+      color: #FFFFFF;
+    }
+
+    .copy-card p {
+      font-size: clamp(13px, 1.3vw, 15px);
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+
+    /* Final Brand Reveal (Stage 5) */
+    .brand-reveal {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      opacity: 0;
+      transform: scale(0.94);
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .brand-reveal.interactive {
+      pointer-events: auto;
+    }
+
+    .brand-logo {
+      width: min(65vw, 320px);
+      height: auto;
+      margin-bottom: 20px;
+      filter: drop-shadow(0 10px 30px rgba(43, 196, 212, 0.25));
+    }
+
+    .brand-tagline {
+      font-size: clamp(12px, 1.4vw, 15px);
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .brand-sub {
+      font-size: clamp(14px, 1.5vw, 17px);
+      color: var(--text-muted);
+      max-width: 520px;
+      margin-bottom: 28px;
+      line-height: 1.6;
+    }
+
+    .cta-group {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 12px 26px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-dark), var(--accent));
+      color: #020A18;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-outline {
+      border: 1px solid rgba(43, 196, 212, 0.5);
+      color: #FFFFFF;
+      background: rgba(2, 10, 24, 0.5);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--accent);
+      background: rgba(43, 196, 212, 0.12);
+      transform: translateY(-2px);
+    }
+
+    /* Progress Indicator (Right Side) */
+    .progress-rail {
+      position: fixed;
+      right: 22px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 20;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.25);
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+
+    .dot.active {
+      background: var(--accent);
+      transform: scale(1.45);
+      box-shadow: 0 0 10px rgba(43, 196, 212, 0.7);
+    }
+
+    /* Scroll Hint */
+    .scroll-hint {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.55);
+      z-index: 20;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+
+    @media (max-width: 640px) {
+      .pump-container {
+        width: 96vw;
+        transform: translateY(-8vh);
+      }
+      .copy-card {
+        padding: 14px 18px;
+      }
+      .progress-rail {
+        right: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="scroll-hint" id="scrollHint">Scroll to Explore ↓</div>
+
+  <div class="progress-rail" aria-hidden="true">
+    <div class="dot active" data-step="0"></div>
+    <div class="dot" data-step="1"></div>
+    <div class="dot" data-step="2"></div>
+    <div class="dot" data-step="3"></div>
+    <div class="dot" data-step="4"></div>
+  </div>
+
+  <section class="scroll-track" id="scrollTrack">
+    <div class="stage">
+
+      <!-- Fixed Center Pump Layers -->
+      <div class="pump-container">
+        <img id="layer-2" class="pump-layer" src="layer-2-cutaway.webp" alt="Cutaway Housing and Insulation" />
+        <img id="layer-4" class="pump-layer" src="layer-4-shaft-motor.webp" alt="Drive Shaft, Bearings and Motor" />
+        <img id="layer-3" class="pump-layer" src="layer-3-impellers.webp" alt="Helical Inducer and Multistage Impellers" />
+        <img id="layer-1" class="pump-layer" src="layer-1-casing.webp" alt="Frosted Cryogenic Outer Casing" />
+      </div>
+
+      <!-- Stage Descriptions (1 to 4) -->
+      <div class="copy-layer">
+        <div class="copy-card active" data-card="0">
+          <div class="eyebrow">VORTIX CRYOGENIC SERIES</div>
+          <h2>Engineered for Sub-Zero Performance</h2>
+          <p>Heavy-duty stainless steel construction built to withstand extreme thermal shock and continuous cryogenic operation.</p>
+        </div>
+
+        <div class="copy-card" data-card="1">
+          <div class="eyebrow">01 / THERMAL PROTECTION</div>
+          <h2>Precision Cryogenic Insulation</h2>
+          <p>Multi-layer thermal barrier and reinforced housing engineered to minimize heat ingress and maintain fluid stability.</p>
+        </div>
+
+        <div class="copy-card" data-card="2">
+          <div class="eyebrow">02 / HYDRAULIC CORE</div>
+          <h2>Low-NPSH Inducer &amp; Multistage Impellers</h2>
+          <p>Precision-balanced helical inducer and multistage impellers eliminate cavitation and deliver smooth, high-efficiency flow.</p>
+        </div>
+
+        <div class="copy-card" data-card="3">
+          <div class="eyebrow">03 / DRIVE &amp; SEALING</div>
+          <h2>Zero-Leakage Reliability</h2>
+          <p>Heavy-duty cryogenic bearings, precision mechanical sealing, and an integrated drive unit built for 24/7 industrial duty.</p>
+        </div>
+      </div>
+
+      <!-- Stage 5: Brand Reveal -->
+      <div class="brand-reveal" id="brandReveal">
+        <img class="brand-logo" src="vortix.png" alt="VORTIX Logo" />
+        <div class="brand-tagline">INTELLIGENT FLOW. GLOBAL REACH.</div>
+        <p class="brand-sub">Advanced cryogenic pumping solutions engineered for reliability, efficiency, and global industrial performance.</p>
+        <div class="cta-group">
+          <a href="https://vortixpump.cn/" target="_blank" rel="noopener" class="btn btn-primary">Explore VORTIX</a>
+          <a href="mailto:info@vortixpump.cn" class="btn btn-outline">Contact Engineering</a>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      const track = document.getElementById('scrollTrack');
+      const layer1 = document.getElementById('layer-1'); // Outer casing
+      const layer2 = document.getElementById('layer-2'); // Cutaway shell
+      const layer3 = document.getElementById('layer-3'); // Impellers
+      const layer4 = document.getElementById('layer-4'); // Shaft & motor
+      const brandReveal = document.getElementById('brandReveal');
+      const scrollHint = document.getElementById('scrollHint');
+      const cards = document.querySelectorAll('.copy-card');
+      const dots = document.querySelectorAll('.dot');
+
+      let targetProgress = 0;
+      let currentProgress = 0;
+
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      function rangeProgress(p, start, end) {
+        return clamp((p - start) / (end - start), 0, 1);
+      }
+
+      function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function updateTarget() {
+        const maxScroll = track.offsetHeight - window.innerHeight;
+        if (maxScroll <= 0) return;
+        targetProgress = clamp(window.scrollY / maxScroll, 0, 1);
+      }
+
+      function render() {
+        // Smooth interpolation for silky reversible motion
+        currentProgress += (targetProgress - currentProgress) * 0.12;
+        const p = currentProgress;
+
+        // Hide scroll hint once scrolling starts
+        scrollHint.style.opacity = p > 0.04 ? '0' : '1';
+
+        // Stage 1 -> 2: Lift off Outer Casing (layer 1)
+        const p1 = easeOutCubic(rangeProgress(p, 0.14, 0.34));
+        layer1.style.transform = `translate3d(0, ${-150 * p1}px, 0)`;
+        layer1.style.opacity = String(1 - p1);
+
+        // Stage 2 -> 3: Lift off Cutaway Shell (layer 2)
+        const p2 = easeOutCubic(rangeProgress(p, 0.38, 0.56));
+        layer2.style.transform = `translate3d(0, ${-150 * p2}px, 0)`;
+        layer2.style.opacity = String(1 - p2);
+
+        // Stage 3 -> 4: Lift off Impellers & Inducer (layer 3)
+        const p3 = easeOutCubic(rangeProgress(p, 0.60, 0.76));
+        layer3.style.transform = `translate3d(${-40 * p3}px, ${-140 * p3}px, 0)`;
+        layer3.style.opacity = String(1 - p3);
+
+        // Stage 4 -> 5: Lift off Shaft & Motor (layer 4)
+        const p4 = easeOutCubic(rangeProgress(p, 0.80, 0.92));
+        layer4.style.transform = `translate3d(0, ${-130 * p4}px, 0)`;
+        layer4.style.opacity = String(1 - p4);
+
+        // Stage 5: Reveal VORTIX Logo
+        const p5 = easeOutCubic(rangeProgress(p, 0.86, 0.97));
+        brandReveal.style.opacity = String(p5);
+        brandReveal.style.transform = `scale(${0.92 + 0.08 * p5})`;
+        if (p5 > 0.6) {
+          brandReveal.classList.add('interactive');
+        } else {
+          brandReveal.classList.remove('interactive');
+        }
+
+        // Determine Active Stage Index (0 to 4)
+        let activeStep = 0;
+        if (p < 0.22) activeStep = 0;
+        else if (p < 0.45) activeStep = 1;
+        else if (p < 0.68) activeStep = 2;
+        else if (p < 0.85) activeStep = 3;
+        else activeStep = 4;
+
+        cards.forEach((card, idx) => {
+          card.classList.toggle('active', idx === activeStep && activeStep < 4);
+        });
+
+        dots.forEach((dot, idx) => {
+          dot.classList.toggle('active', idx === activeStep);
+        });
+
+        requestAnimationFrame(render);
+      }
+
+      window.addEventListener('scroll', updateTarget, { passive: true });
+      window.addEventListener('resize', updateTarget);
+      updateTarget();
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
