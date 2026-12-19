@@ -1,267 +1,11 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VORTIX — Cryogenic Centrifugal Pump</title>
-  <style>
-    :root {
-      --bg: #020A18;
-      --accent: #2BC4D4;
-      --text: #F0F6FC;
-      --muted: #8FA3BF;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    html, body {
-      background-color: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .scroll-spacer {
-      height: 600vh;
-      width: 100%;
-    }
-
-    .stage {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      background: radial-gradient(circle at center, #061830 0%, var(--bg) 75%);
-    }
-
-    .canvas-wrap {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      will-change: transform, opacity;
-    }
-
-    canvas#pumpCanvas {
-      width: min(94vw, 1280px);
-      height: min(76vh, 720px);
-      object-fit: contain;
-      display: block;
-    }
-
-    .hud-layer {
-      position: fixed;
-      bottom: clamp(24px, 5vh, 48px);
-      left: 50%;
-      transform: translateX(-50%);
-      width: min(90vw, 680px);
-      pointer-events: none;
-      z-index: 10;
-    }
-
-    .hud-card {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      padding: 18px 24px;
-      border-radius: 14px;
-      background: rgba(2, 10, 24, 0.72);
-      border: 1px solid rgba(43, 196, 212, 0.28);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      text-align: center;
-      opacity: 0;
-      transform: translateY(18px);
-      transition: opacity 0.45s ease, transform 0.45s ease;
-    }
-
-    .hud-card.active {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .hud-tag {
-      display: inline-block;
-      font-size: 11px;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 6px;
-      font-weight: 600;
-    }
-
-    .hud-title {
-      font-size: clamp(18px, 2.4vw, 24px);
-      font-weight: 600;
-      margin-bottom: 6px;
-      letter-spacing: 0.3px;
-    }
-
-    .hud-desc {
-      font-size: clamp(13px, 1.5vw, 15px);
-      color: var(--muted);
-      line-height: 1.5;
-    }
-
-    .brand-reveal {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px;
-      z-index: 15;
-      opacity: 0;
-      pointer-events: none;
-      transform: scale(0.96);
-      transition: opacity 0.6s ease, transform 0.6s ease;
-    }
-
-    .brand-reveal.active {
-      opacity: 1;
-      pointer-events: auto;
-      transform: scale(1);
-    }
-
-    .brand-reveal img {
-      width: min(70vw, 340px);
-      height: auto;
-      margin-bottom: 18px;
-      filter: drop-shadow(0 0 28px rgba(43, 196, 212, 0.25));
-    }
-
-    .brand-sub {
-      font-size: clamp(14px, 1.8vw, 18px);
-      color: var(--muted);
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-    }
-
-    .progress-bar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      height: 3px;
-      width: 0%;
-      background: linear-gradient(90deg, #0D5C75, var(--accent));
-      z-index: 30;
-    }
-
-    .scroll-hint {
-      position: fixed;
-      top: 22px;
-      right: 24px;
-      font-size: 12px;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      color: var(--accent);
-      opacity: 0.85;
-      z-index: 20;
-      transition: opacity 0.4s ease;
-    }
-
-    .loader {
-      position: fixed;
-      inset: 0;
-      background: var(--bg);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      z-index: 50;
-      transition: opacity 0.5s ease, visibility 0.5s ease;
-    }
-
-    .loader.hidden {
-      opacity: 0;
-      visibility: hidden;
-    }
-
-    .loader-text {
-      font-size: 13px;
-      letter-spacing: 2px;
-      color: var(--accent);
-      margin-bottom: 12px;
-      text-transform: uppercase;
-    }
-
-    .loader-track {
-      width: 220px;
-      height: 3px;
-      background: rgba(255, 255, 255, 0.1);
-      border-radius: 3px;
-      overflow: hidden;
-    }
-
-    .loader-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--accent);
-      transition: width 0.15s linear;
-    }
-  </style>
-</head>
-<body>
-
-  <div class="loader" id="loader">
-    <div class="loader-text" id="loaderText">Loading VORTIX 0%</div>
-    <div class="loader-track"><div class="loader-fill" id="loaderFill"></div></div>
-  </div>
-
-  <div class="progress-bar" id="progressBar"></div>
-  <div class="scroll-hint" id="scrollHint">Scroll to explore ↓</div>
-
-  <div class="stage">
-    <div class="canvas-wrap" id="canvasWrap">
-      <canvas id="pumpCanvas"></canvas>
-    </div>
-  </div>
-
-  <div class="hud-layer">
-    <div class="hud-card active" id="card-0">
-      <div class="hud-tag">01 / Cryogenic Architecture</div>
-      <div class="hud-title">VORTIX Centrifugal Cryogenic Pump</div>
-      <div class="hud-desc">Engineered for ultra-low temperature liquid transfer with zero-leakage stainless steel containment.</div>
-    </div>
-
-    <div class="hud-card" id="card-1">
-      <div class="hud-tag">02 / Precision Cutaway</div>
-      <div class="hud-title">Thermal-Isolated Housing</div>
-      <div class="hud-desc">Heavy-duty outer casing shields the internal hydraulic assembly from ambient heat ingress.</div>
-    </div>
-
-    <div class="hud-card" id="card-2">
-      <div class="hud-tag">03 / Active Hydraulic Core</div>
-      <div class="hud-title">Continuous High-Efficiency Flow</div>
-      <div class="hud-desc">Helical inducer and multistage impellers maintain stable NPSH and smooth cryogenic flow under continuous operation.</div>
-    </div>
-  </div>
-
-  <div class="brand-reveal" id="brandReveal">
-    <img src="vortix.png" alt="VORTIX Logo" />
-    <div class="brand-sub">Precision Cryogenic Engineering</div>
-  </div>
-
-  <div class="scroll-spacer"></div>
-
-  <script>
+<script>
     const TOTAL_FRAMES = 120;
-    const FRAME_FOLDER = '';        // فایل‌ها در ریشه ریپازیتوری هستند
-    const LOOP_START_FRAME = 45;    // شروع بازه چرخش مداوم
-    const LOOP_END_FRAME = 95;      // پایان بازه چرخش مداوم
-    const LOOP_SPEED = 0.28;        // سرعت چرخش نرم در حالت توقف اسکرول
+    const FRAME_FOLDER = '';
+    const ENABLE_LOOP = true;       // اگر خواستید حرکت ۱۰۰٪ قفل روی اسکرول باشد، این را false کنید
+    const LOOP_START_FRAME = 45;    // شروع بازه چرخش
+    const LOOP_END_FRAME = 95;      // پایان بازه چرخش
+    const BLEND_FRAMES = 12;        // تعداد فریم برای محو شدن نرم (حذف کامل پرش)
+    const LOOP_SPEED = 0.25;        // سرعت چرخش نرم
 
     const canvas = document.getElementById('pumpCanvas');
     const ctx = canvas.getContext('2d');
@@ -308,9 +52,7 @@
         }
         onFrameSettled();
       };
-      img.onerror = () => {
-        onFrameSettled();
-      };
+      img.onerror = onFrameSettled;
       images[i] = img;
     }
 
@@ -318,7 +60,7 @@
     let currentProgress = 0;
     let lastScrollTime = 0;
     let loopFrame = LOOP_START_FRAME;
-    let lastRenderedIndex = -1;
+    let lastRenderKey = '';
 
     window.addEventListener('scroll', () => {
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
@@ -326,15 +68,29 @@
       lastScrollTime = performance.now();
     }, { passive: true });
 
-    function drawFrame(index) {
+    function drawFrame(index, overlayIndex = -1, overlayAlpha = 0) {
       const safeIndex = Math.min(Math.max(Math.round(index), 0), TOTAL_FRAMES - 1);
-      if (safeIndex === lastRenderedIndex) return;
-      const img = images[safeIndex];
-      if (img && img.complete && img.naturalWidth > 0) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        lastRenderedIndex = safeIndex;
+      const safeOverlay = overlayIndex >= 0 ? Math.min(Math.max(Math.round(overlayIndex), 0), TOTAL_FRAMES - 1) : -1;
+      const renderKey = `${safeIndex}_${safeOverlay}_${overlayAlpha.toFixed(2)}`;
+      if (renderKey === lastRenderKey) return;
+
+      const baseImg = images[safeIndex];
+      if (!baseImg || !baseImg.complete || baseImg.naturalWidth === 0) return;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.globalAlpha = 1;
+      ctx.drawImage(baseImg, 0, 0, canvas.width, canvas.height);
+
+      if (safeOverlay >= 0 && overlayAlpha > 0) {
+        const overImg = images[safeOverlay];
+        if (overImg && overImg.complete && overImg.naturalWidth > 0) {
+          ctx.globalAlpha = overlayAlpha;
+          ctx.drawImage(overImg, 0, 0, canvas.width, canvas.height);
+          ctx.globalAlpha = 1;
+        }
       }
+
+      lastRenderKey = renderKey;
     }
 
     function setActiveCard(activeIdx) {
@@ -350,7 +106,6 @@
 
       const videoProgress = Math.min(currentProgress / 0.85, 1);
       const scrollFrame = videoProgress * (TOTAL_FRAMES - 1);
-
       const zoomFactor = 1 + Math.min(videoProgress / 0.55, 1) * 0.14;
 
       const fadeOutStart = 0.84;
@@ -363,12 +118,22 @@
       canvasWrap.style.opacity = pumpOpacity.toFixed(3);
 
       const isScrolling = (now - lastScrollTime) < 180;
-      const inLoopZone = (scrollFrame >= LOOP_START_FRAME && scrollFrame <= LOOP_END_FRAME && currentProgress < fadeOutStart);
+      const inLoopZone = ENABLE_LOOP && (scrollFrame >= LOOP_START_FRAME && scrollFrame <= LOOP_END_FRAME && currentProgress < fadeOutStart);
 
       if (inLoopZone && !isScrolling) {
         loopFrame += LOOP_SPEED;
-        if (loopFrame > LOOP_END_FRAME) loopFrame = LOOP_START_FRAME;
-        drawFrame(loopFrame);
+        const blendStart = LOOP_END_FRAME - BLEND_FRAMES;
+
+        if (loopFrame >= LOOP_END_FRAME) {
+          loopFrame = LOOP_START_FRAME + BLEND_FRAMES;
+          drawFrame(loopFrame);
+        } else if (loopFrame > blendStart) {
+          const progress = (loopFrame - blendStart) / BLEND_FRAMES;
+          const nextLoopFrame = LOOP_START_FRAME + (loopFrame - blendStart);
+          drawFrame(loopFrame, nextLoopFrame, progress);
+        } else {
+          drawFrame(loopFrame);
+        }
       } else {
         loopFrame = scrollFrame;
         drawFrame(scrollFrame);
@@ -393,5 +158,3 @@
 
     requestAnimationFrame(animate);
   </script>
-</body>
-</html>
