@@ -6,12 +6,10 @@
   <title>VORTIX — Cryogenic Centrifugal Pump</title>
   <style>
     :root {
-      --bg-top: #001836;
-      --bg-bottom: #020A18;
+      --bg: #020A18;
       --accent: #2BC4D4;
-      --accent-dark: #136F82;
-      --text-main: #FFFFFF;
-      --text-muted: #9FB4CC;
+      --text: #F0F6FC;
+      --muted: #8FA3BF;
     }
 
     * {
@@ -20,417 +18,395 @@
       padding: 0;
     }
 
+    /* نکته حیاتی: عدم استفاده از overflow-x: hidden روی html/body برای جلوگیری از قفل شدن اسکرول در iframe */
     html, body {
-      width: 100%;
-      background-color: #020A18;
-      color: var(--text-main);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Spacer that drives the 5-stage scroll */
+    /* ارتفاع کل اسکرول صفحه */
     .scroll-spacer {
-      height: 500vh;
+      height: 600vh;
       width: 100%;
     }
 
-    /* Fixed Viewport — zero jump, works inside iframes & GitHub Pages */
+    /* صحنه ثابت در مرکز صفحه */
     .stage {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: radial-gradient(circle at 50% 45%, rgba(43, 196, 212, 0.12) 0%, #001836 48%, #020A18 100%);
-      pointer-events: none;
+      background: radial-gradient(circle at center, #061830 0%, var(--bg) 75%);
     }
 
-    /* Fixed Pump Stack Container — auto-fits any embed size */
-    .pump-container {
-      position: relative;
-      width: min(88vw, 1020px);
-      height: min(62vh, 574px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transform: translateY(-7vh);
-    }
-
-    .pump-layer {
-      position: absolute;
-      inset: 0;
+    .canvas-wrap {
       width: 100%;
       height: 100%;
-      object-fit: contain;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       will-change: transform, opacity;
-      user-select: none;
-      -webkit-user-drag: none;
     }
 
-    /* Exact z-index stacking order */
-    #layer-2 { z-index: 1; } /* Cutaway Shell (Back) */
-    #layer-4 { z-index: 2; } /* Shaft & Motor */
-    #layer-3 { z-index: 3; } /* Impellers & Inducer */
-    #layer-1 { z-index: 4; } /* Outer Frosted Casing (Front) */
+    canvas#pumpCanvas {
+      width: min(94vw, 1280px);
+      height: min(76vh, 720px);
+      object-fit: contain;
+      display: block;
+    }
 
-    /* Stage Text Cards */
-    .copy-layer {
-      position: absolute;
-      bottom: max(18px, 4vh);
+    /* کارت‌های متن شیشه‌ای پایین صفحه */
+    .hud-layer {
+      position: fixed;
+      bottom: clamp(24px, 5vh, 48px);
       left: 50%;
       transform: translateX(-50%);
-      width: min(92vw, 720px);
-      text-align: center;
+      width: min(90vw, 680px);
+      pointer-events: none;
       z-index: 10;
     }
 
-    .copy-card {
+    .hud-card {
       position: absolute;
       bottom: 0;
       left: 0;
       right: 0;
-      opacity: 0;
-      transform: translateY(16px);
-      transition: opacity 0.35s ease, transform 0.35s ease;
-      background: rgba(2, 10, 24, 0.72);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(43, 196, 212, 0.25);
+      padding: 18px 24px;
       border-radius: 14px;
-      padding: 16px 24px;
+      background: rgba(2, 10, 24, 0.72);
+      border: 1px solid rgba(43, 196, 212, 0.28);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      text-align: center;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.45s ease, transform 0.45s ease;
     }
 
-    .copy-card.active {
+    .hud-card.active {
       opacity: 1;
       transform: translateY(0);
     }
 
-    .eyebrow {
+    .hud-tag {
+      display: inline-block;
       font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.18em;
+      letter-spacing: 2px;
       text-transform: uppercase;
       color: var(--accent);
       margin-bottom: 6px;
+      font-weight: 600;
     }
 
-    .copy-card h2 {
-      font-size: clamp(18px, 2.4vw, 28px);
-      font-weight: 700;
-      letter-spacing: -0.01em;
+    .hud-title {
+      font-size: clamp(18px, 2.4vw, 24px);
+      font-weight: 600;
       margin-bottom: 6px;
-      color: #FFFFFF;
+      letter-spacing: 0.3px;
     }
 
-    .copy-card p {
-      font-size: clamp(12px, 1.25vw, 14.5px);
+    .hud-desc {
+      font-size: clamp(13px, 1.5vw, 15px);
+      color: var(--muted);
       line-height: 1.5;
-      color: var(--text-muted);
     }
 
-    /* Final Brand Reveal (Stage 5) */
+    /* صفحه پایانی رونمایی برند */
     .brand-reveal {
-      position: absolute;
+      position: fixed;
       inset: 0;
-      z-index: 15;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
       padding: 24px;
+      z-index: 15;
       opacity: 0;
-      transform: scale(0.94);
       pointer-events: none;
-      will-change: transform, opacity;
+      transform: scale(0.96);
+      transition: opacity 0.6s ease, transform 0.6s ease;
     }
 
-    .brand-reveal.interactive {
+    .brand-reveal.active {
+      opacity: 1;
       pointer-events: auto;
+      transform: scale(1);
     }
 
-    .brand-logo {
-      width: min(60vw, 300px);
-      max-height: 22vh;
-      object-fit: contain;
+    .brand-reveal img {
+      width: min(70vw, 340px);
+      height: auto;
       margin-bottom: 18px;
-      filter: drop-shadow(0 10px 30px rgba(43, 196, 212, 0.25));
-    }
-
-    .brand-tagline {
-      font-size: clamp(11px, 1.3vw, 14px);
-      letter-spacing: 0.26em;
-      text-transform: uppercase;
-      color: var(--accent);
-      font-weight: 600;
-      margin-bottom: 10px;
+      filter: drop-shadow(0 0 28px rgba(43, 196, 212, 0.25));
     }
 
     .brand-sub {
-      font-size: clamp(13px, 1.4vw, 16px);
-      color: var(--text-muted);
-      max-width: 500px;
-      margin-bottom: 24px;
-      line-height: 1.55;
+      font-size: clamp(14px, 1.8vw, 18px);
+      color: var(--muted);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
     }
 
-    .cta-group {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
-
-    .btn {
-      display: inline-block;
-      padding: 11px 24px;
-      border-radius: 8px;
-      font-size: 13.5px;
-      font-weight: 600;
-      text-decoration: none;
-      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, var(--accent-dark), var(--accent));
-      color: #020A18;
-    }
-
-    .btn-primary:hover {
-      transform: translateY(-2px);
-    }
-
-    .btn-outline {
-      border: 1px solid rgba(43, 196, 212, 0.5);
-      color: #FFFFFF;
-      background: rgba(2, 10, 24, 0.55);
-    }
-
-    .btn-outline:hover {
-      border-color: var(--accent);
-      background: rgba(43, 196, 212, 0.14);
-      transform: translateY(-2px);
-    }
-
-    /* Progress Indicator (Right Side) */
-    .progress-rail {
+    /* نوار پیشرفت اسکرول بالا */
+    .progress-bar {
       position: fixed;
-      right: 18px;
-      top: 50%;
-      transform: translateY(-50%);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      z-index: 20;
-      pointer-events: none;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, #0D5C75, var(--accent));
+      z-index: 30;
     }
 
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.25);
-      transition: transform 0.25s ease, background 0.25s ease;
-    }
-
-    .dot.active {
-      background: var(--accent);
-      transform: scale(1.45);
-      box-shadow: 0 0 10px rgba(43, 196, 212, 0.7);
-    }
-
-    /* Scroll Hint */
+    /* راهنمای اسکرول در شروع */
     .scroll-hint {
       position: fixed;
-      top: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-size: 11px;
-      letter-spacing: 0.2em;
+      top: 22px;
+      right: 24px;
+      font-size: 12px;
+      letter-spacing: 1.5px;
       text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.55);
+      color: var(--accent);
+      opacity: 0.85;
       z-index: 20;
-      transition: opacity 0.3s ease;
-      pointer-events: none;
+      transition: opacity 0.4s ease;
     }
 
-    @media (max-width: 640px) {
-      .pump-container {
-        width: 96vw;
-        height: 52vh;
-        transform: translateY(-9vh);
-      }
-      .copy-card {
-        padding: 12px 16px;
-      }
-      .progress-rail {
-        right: 10px;
-      }
+    /* صفحه لودینگ اولیه فریم‌ها */
+    .loader {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+
+    .loader.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .loader-text {
+      font-size: 13px;
+      letter-spacing: 2px;
+      color: var(--accent);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+    }
+
+    .loader-track {
+      width: 220px;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .loader-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.15s linear;
     }
   </style>
 </head>
 <body>
 
+  <!-- لودینگ اولیه -->
+  <div class="loader" id="loader">
+    <div class="loader-text" id="loaderText">Loading VORTIX 0%</div>
+    <div class="loader-track"><div class="loader-fill" id="loaderFill"></div></div>
+  </div>
+
+  <!-- نوار پیشرفت -->
+  <div class="progress-bar" id="progressBar"></div>
+  <div class="scroll-hint" id="scrollHint">Scroll to explore ↓</div>
+
+  <!-- صحنه اصلی -->
+  <div class="stage">
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="pumpCanvas"></canvas>
+    </div>
+  </div>
+
+  <!-- متن‌های مراحل -->
+  <div class="hud-layer">
+    <div class="hud-card active" id="card-0">
+      <div class="hud-tag">01 / Cryogenic Architecture</div>
+      <div class="hud-title">VORTIX Centrifugal Cryogenic Pump</div>
+      <div class="hud-desc">Engineered for ultra-low temperature liquid transfer with zero-leakage stainless steel containment.</div>
+    </div>
+
+    <div class="hud-card" id="card-1">
+      <div class="hud-tag">02 / Precision Cutaway</div>
+      <div class="hud-title">Thermal-Isolated Housing</div>
+      <div class="hud-desc">Heavy-duty outer casing shields the internal hydraulic assembly from ambient heat ingress.</div>
+    </div>
+
+    <div class="hud-card" id="card-2">
+      <div class="hud-tag">03 / Active Hydraulic Core</div>
+      <div class="hud-title">Continuous High-Efficiency Flow</div>
+      <div class="hud-desc">Helical inducer and multistage impellers maintain stable NPSH and smooth cryogenic flow under continuous operation.</div>
+    </div>
+  </div>
+
+  <!-- رونمایی لوگو در انتهای اسکرول -->
+  <div class="brand-reveal" id="brandReveal">
+    <img src="vortix.png" alt="VORTIX Logo" />
+    <div class="brand-sub">Precision Cryogenic Engineering</div>
+  </div>
+
+  <!-- فضای اسکرول -->
   <div class="scroll-spacer"></div>
 
-  <div class="scroll-hint" id="scrollHint">Scroll to Explore ↓</div>
-
-  <div class="progress-rail" aria-hidden="true">
-    <div class="dot active"></div>
-    <div class="dot"></div>
-    <div class="dot"></div>
-    <div class="dot"></div>
-    <div class="dot"></div>
-  </div>
-
-  <div class="stage">
-    <!-- Fixed Center Pump Layers -->
-    <div class="pump-container">
-      <img id="layer-2" class="pump-layer" src="layer-2-cutaway.webp" alt="Cutaway Housing and Insulation" />
-      <img id="layer-4" class="pump-layer" src="layer-4-shaft-motor.webp" alt="Drive Shaft, Bearings and Motor" />
-      <img id="layer-3" class="pump-layer" src="layer-3-impellers.webp" alt="Helical Inducer and Multistage Impellers" />
-      <img id="layer-1" class="pump-layer" src="layer-1-casing.webp" alt="Frosted Cryogenic Outer Casing" />
-    </div>
-
-    <!-- Stage Descriptions (1 to 4) -->
-    <div class="copy-layer">
-      <div class="copy-card active">
-        <div class="eyebrow">VORTIX CRYOGENIC SERIES</div>
-        <h2>Engineered for Sub-Zero Performance</h2>
-        <p>Heavy-duty stainless steel construction built to withstand extreme thermal shock and continuous cryogenic operation.</p>
-      </div>
-
-      <div class="copy-card">
-        <div class="eyebrow">01 / THERMAL PROTECTION</div>
-        <h2>Precision Cryogenic Insulation</h2>
-        <p>Multi-layer thermal barrier and reinforced housing engineered to minimize heat ingress and maintain fluid stability.</p>
-      </div>
-
-      <div class="copy-card">
-        <div class="eyebrow">02 / HYDRAULIC CORE</div>
-        <h2>Low-NPSH Inducer &amp; Multistage Impellers</h2>
-        <p>Precision-balanced helical inducer and multistage impellers eliminate cavitation and deliver smooth, high-efficiency flow.</p>
-      </div>
-
-      <div class="copy-card">
-        <div class="eyebrow">03 / DRIVE &amp; SEALING</div>
-        <h2>Zero-Leakage Reliability</h2>
-        <p>Heavy-duty cryogenic bearings, precision mechanical sealing, and an integrated drive unit built for 24/7 industrial duty.</p>
-      </div>
-    </div>
-
-    <!-- Stage 5: Brand Reveal -->
-    <div class="brand-reveal" id="brandReveal">
-      <img class="brand-logo" src="vortix.png" alt="VORTIX Logo" />
-      <div class="brand-tagline">INTELLIGENT FLOW. GLOBAL REACH.</div>
-      <p class="brand-sub">Advanced cryogenic pumping solutions engineered for reliability, efficiency, and global industrial performance.</p>
-      <div class="cta-group">
-        <a href="https://vortixpump.cn/" target="_blank" rel="noopener" class="btn btn-primary">Explore VORTIX</a>
-        <a href="mailto:info@vortixpump.cn" class="btn btn-outline">Contact Engineering</a>
-      </div>
-    </div>
-  </div>
-
   <script>
-    (function () {
-      const layer1 = document.getElementById('layer-1');
-      const layer2 = document.getElementById('layer-2');
-      const layer3 = document.getElementById('layer-3');
-      const layer4 = document.getElementById('layer-4');
-      const brandReveal = document.getElementById('brandReveal');
-      const scrollHint = document.getElementById('scrollHint');
-      const cards = document.querySelectorAll('.copy-card');
-      const dots = document.querySelectorAll('.dot');
+    const TOTAL_FRAMES = 120;
+    const FRAME_FOLDER = 'frames/'; // پوشه فریم‌ها کنار index.html
+    const LOOP_START_FRAME = 45;    // شروع بازه چرخش مداوم (حدود ثانیه ۳)
+    const LOOP_END_FRAME = 95;      // پایان بازه چرخش مداوم (حدود ثانیه ۶.۳)
+    const LOOP_SPEED = 0.28;        // سرعت چرخش نرم در حالت توقف اسکرول
 
-      let targetProgress = 0;
-      let currentProgress = 0;
+    const canvas = document.getElementById('pumpCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrap = document.getElementById('canvasWrap');
+    const progressBar = document.getElementById('progressBar');
+    const scrollHint = document.getElementById('scrollHint');
+    const brandReveal = document.getElementById('brandReveal');
+    const loader = document.getElementById('loader');
+    const loaderText = document.getElementById('loaderText');
+    const loaderFill = document.getElementById('loaderFill');
+    const cards = [
+      document.getElementById('card-0'),
+      document.getElementById('card-1'),
+      document.getElementById('card-2')
+    ];
 
-      function clamp(val, min, max) {
-        return Math.max(min, Math.min(max, val));
+    const images = new Array(TOTAL_FRAMES);
+    let loadedCount = 0;
+
+    function getFrameSrc(index) {
+      const num = String(index + 1).padStart(3, '0');
+      return `${FRAME_FOLDER}ezgif-frame-${num}.jpg`;
+    }
+
+    // پیش‌بارگذاری همه ۱۲۰ فریم
+    for (let i = 0; i < TOTAL_FRAMES; i++) {
+      const img = new Image();
+      img.src = getFrameSrc(i);
+      img.onload = () => {
+        loadedCount++;
+        const pct = Math.round((loadedCount / TOTAL_FRAMES) * 100);
+        loaderText.textContent = `Loading VORTIX ${pct}%`;
+        loaderFill.style.width = `${pct}%`;
+
+        if (i === 0) {
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          drawFrame(0);
+        }
+
+        if (loadedCount === TOTAL_FRAMES) {
+          setTimeout(() => loader.classList.add('hidden'), 200);
+        }
+      };
+      images[i] = img;
+    }
+
+    let targetProgress = 0;
+    let currentProgress = 0;
+    let lastScrollTime = 0;
+    let loopFrame = LOOP_START_FRAME;
+    let lastRenderedIndex = -1;
+
+    window.addEventListener('scroll', () => {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      targetProgress = maxScroll > 0 ? Math.min(Math.max(window.scrollY / maxScroll, 0), 1) : 0;
+      lastScrollTime = performance.now();
+    }, { passive: true });
+
+    function drawFrame(index) {
+      const safeIndex = Math.min(Math.max(Math.round(index), 0), TOTAL_FRAMES - 1);
+      if (safeIndex === lastRenderedIndex) return;
+      const img = images[safeIndex];
+      if (img && img.complete && img.naturalWidth > 0) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        lastRenderedIndex = safeIndex;
+      }
+    }
+
+    function setActiveCard(activeIdx) {
+      cards.forEach((c, idx) => {
+        c.classList.toggle('active', idx === activeIdx);
+      });
+    }
+
+    function animate(now) {
+      // نرم‌سازی حرکت اسکرول
+      currentProgress += (targetProgress - currentProgress) * 0.12;
+      progressBar.style.width = `${currentProgress * 100}%`;
+      scrollHint.style.opacity = currentProgress > 0.04 ? '0' : '0.85';
+
+      // بازه ۰ تا ۰.۸۵ برای انیمیشن پمپ و ۰.۸۵ تا ۱ برای رونمایی لوگو
+      const videoProgress = Math.min(currentProgress / 0.85, 1);
+      const scrollFrame = videoProgress * (TOTAL_FRAMES - 1);
+
+      // زوم سینمایی نرم روی بخش برش‌خورده (از ۱.۰۰ تا ۱.۱۴)
+      const zoomFactor = 1 + Math.min(videoProgress / 0.55, 1) * 0.14;
+
+      // محو شدن پمپ در پایان برای نمایش لوگو
+      const fadeOutStart = 0.84;
+      let pumpOpacity = 1;
+      if (currentProgress > fadeOutStart) {
+        pumpOpacity = Math.max(0, 1 - (currentProgress - fadeOutStart) / 0.10);
       }
 
-      function rangeProgress(p, start, end) {
-        return clamp((p - start) / (end - start), 0, 1);
+      canvasWrap.style.transform = `scale(${zoomFactor.toFixed(4)})`;
+      canvasWrap.style.opacity = pumpOpacity.toFixed(3);
+
+      // منطق چرخش مداوم هنگام توقف اسکرول در بازه کارکرد پمپ
+      const isScrolling = (now - lastScrollTime) < 180;
+      const inLoopZone = (scrollFrame >= LOOP_START_FRAME && scrollFrame <= LOOP_END_FRAME && currentProgress < fadeOutStart);
+
+      if (inLoopZone && !isScrolling) {
+        loopFrame += LOOP_SPEED;
+        if (loopFrame > LOOP_END_FRAME) loopFrame = LOOP_START_FRAME;
+        drawFrame(loopFrame);
+      } else {
+        loopFrame = scrollFrame;
+        drawFrame(scrollFrame);
       }
 
-      function easeOutCubic(t) {
-        return 1 - Math.pow(1 - t, 3);
+      // کنترل کارت‌های متن و لوگوی نهایی
+      if (currentProgress < 0.22) {
+        setActiveCard(0);
+        brandReveal.classList.remove('active');
+      } else if (currentProgress < 0.45) {
+        setActiveCard(1);
+        brandReveal.classList.remove('active');
+      } else if (currentProgress < 0.83) {
+        setActiveCard(2);
+        brandReveal.classList.remove('active');
+      } else {
+        setActiveCard(-1);
+        brandReveal.classList.add('active');
       }
 
-      function getScrollTop() {
-        return window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
-      }
+      requestAnimationFrame(animate);
+    }
 
-      function getMaxScroll() {
-        return Math.max(
-          document.documentElement.scrollHeight - window.innerHeight,
-          document.body.scrollHeight - window.innerHeight,
-          1
-        );
-      }
-
-      function updateTarget() {
-        targetProgress = clamp(getScrollTop() / getMaxScroll(), 0, 1);
-      }
-
-      function render() {
-        currentProgress += (targetProgress - currentProgress) * 0.14;
-        const p = currentProgress;
-
-        scrollHint.style.opacity = p > 0.04 ? '0' : '1';
-
-        // Stage 1 -> 2: Lift off Outer Casing
-        const p1 = easeOutCubic(rangeProgress(p, 0.12, 0.32));
-        layer1.style.transform = `translate3d(0, ${-160 * p1}px, 0)`;
-        layer1.style.opacity = String(1 - p1);
-
-        // Stage 2 -> 3: Lift off Cutaway Shell
-        const p2 = easeOutCubic(rangeProgress(p, 0.36, 0.56));
-        layer2.style.transform = `translate3d(0, ${-160 * p2}px, 0)`;
-        layer2.style.opacity = String(1 - p2);
-
-        // Stage 3 -> 4: Lift off Impellers & Inducer
-        const p3 = easeOutCubic(rangeProgress(p, 0.60, 0.76));
-        layer3.style.transform = `translate3d(${-40 * p3}px, ${-150 * p3}px, 0)`;
-        layer3.style.opacity = String(1 - p3);
-
-        // Stage 4 -> 5: Lift off Shaft & Motor
-        const p4 = easeOutCubic(rangeProgress(p, 0.80, 0.92));
-        layer4.style.transform = `translate3d(0, ${-140 * p4}px, 0)`;
-        layer4.style.opacity = String(1 - p4);
-
-        // Stage 5: Reveal VORTIX Logo
-        const p5 = easeOutCubic(rangeProgress(p, 0.86, 0.97));
-        brandReveal.style.opacity = String(p5);
-        brandReveal.style.transform = `scale(${0.92 + 0.08 * p5})`;
-        brandReveal.classList.toggle('interactive', p5 > 0.6);
-
-        let activeStep = 0;
-        if (p < 0.22) activeStep = 0;
-        else if (p < 0.45) activeStep = 1;
-        else if (p < 0.68) activeStep = 2;
-        else if (p < 0.85) activeStep = 3;
-        else activeStep = 4;
-
-        cards.forEach((card, idx) => {
-          card.classList.toggle('active', idx === activeStep && activeStep < 4);
-        });
-
-        dots.forEach((dot, idx) => {
-          dot.classList.toggle('active', idx === activeStep);
-        });
-
-        requestAnimationFrame(render);
-      }
-
-      window.addEventListener('scroll', updateTarget, { passive: true });
-      window.addEventListener('resize', updateTarget);
-      updateTarget();
-      requestAnimationFrame(render);
-    })();
+    requestAnimationFrame(animate);
   </script>
 </body>
 </html>
