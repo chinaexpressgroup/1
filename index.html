@@ -18,7 +18,6 @@
       padding: 0;
     }
 
-    /* نکته حیاتی: عدم استفاده از overflow-x: hidden روی html/body برای جلوگیری از قفل شدن اسکرول در iframe */
     html, body {
       background-color: var(--bg);
       color: var(--text);
@@ -26,13 +25,11 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* ارتفاع کل اسکرول صفحه */
     .scroll-spacer {
       height: 600vh;
       width: 100%;
     }
 
-    /* صحنه ثابت در مرکز صفحه */
     .stage {
       position: fixed;
       inset: 0;
@@ -61,7 +58,6 @@
       display: block;
     }
 
-    /* کارت‌های متن شیشه‌ای پایین صفحه */
     .hud-layer {
       position: fixed;
       bottom: clamp(24px, 5vh, 48px);
@@ -117,7 +113,6 @@
       line-height: 1.5;
     }
 
-    /* صفحه پایانی رونمایی برند */
     .brand-reveal {
       position: fixed;
       inset: 0;
@@ -154,7 +149,6 @@
       text-transform: uppercase;
     }
 
-    /* نوار پیشرفت اسکرول بالا */
     .progress-bar {
       position: fixed;
       top: 0;
@@ -165,7 +159,6 @@
       z-index: 30;
     }
 
-    /* راهنمای اسکرول در شروع */
     .scroll-hint {
       position: fixed;
       top: 22px;
@@ -179,7 +172,6 @@
       transition: opacity 0.4s ease;
     }
 
-    /* صفحه لودینگ اولیه فریم‌ها */
     .loader {
       position: fixed;
       inset: 0;
@@ -223,24 +215,20 @@
 </head>
 <body>
 
-  <!-- لودینگ اولیه -->
   <div class="loader" id="loader">
     <div class="loader-text" id="loaderText">Loading VORTIX 0%</div>
     <div class="loader-track"><div class="loader-fill" id="loaderFill"></div></div>
   </div>
 
-  <!-- نوار پیشرفت -->
   <div class="progress-bar" id="progressBar"></div>
   <div class="scroll-hint" id="scrollHint">Scroll to explore ↓</div>
 
-  <!-- صحنه اصلی -->
   <div class="stage">
     <div class="canvas-wrap" id="canvasWrap">
       <canvas id="pumpCanvas"></canvas>
     </div>
   </div>
 
-  <!-- متن‌های مراحل -->
   <div class="hud-layer">
     <div class="hud-card active" id="card-0">
       <div class="hud-tag">01 / Cryogenic Architecture</div>
@@ -261,20 +249,18 @@
     </div>
   </div>
 
-  <!-- رونمایی لوگو در انتهای اسکرول -->
   <div class="brand-reveal" id="brandReveal">
     <img src="vortix.png" alt="VORTIX Logo" />
     <div class="brand-sub">Precision Cryogenic Engineering</div>
   </div>
 
-  <!-- فضای اسکرول -->
   <div class="scroll-spacer"></div>
 
   <script>
     const TOTAL_FRAMES = 120;
-    const FRAME_FOLDER = 'frames/'; // پوشه فریم‌ها کنار index.html
-    const LOOP_START_FRAME = 45;    // شروع بازه چرخش مداوم (حدود ثانیه ۳)
-    const LOOP_END_FRAME = 95;      // پایان بازه چرخش مداوم (حدود ثانیه ۶.۳)
+    const FRAME_FOLDER = '';        // فایل‌ها در ریشه ریپازیتوری هستند
+    const LOOP_START_FRAME = 45;    // شروع بازه چرخش مداوم
+    const LOOP_END_FRAME = 95;      // پایان بازه چرخش مداوم
     const LOOP_SPEED = 0.28;        // سرعت چرخش نرم در حالت توقف اسکرول
 
     const canvas = document.getElementById('pumpCanvas');
@@ -300,25 +286,30 @@
       return `${FRAME_FOLDER}ezgif-frame-${num}.jpg`;
     }
 
-    // پیش‌بارگذاری همه ۱۲۰ فریم
+    function onFrameSettled() {
+      loadedCount++;
+      const pct = Math.round((loadedCount / TOTAL_FRAMES) * 100);
+      loaderText.textContent = `Loading VORTIX ${pct}%`;
+      loaderFill.style.width = `${pct}%`;
+
+      if (loadedCount === TOTAL_FRAMES) {
+        setTimeout(() => loader.classList.add('hidden'), 200);
+      }
+    }
+
     for (let i = 0; i < TOTAL_FRAMES; i++) {
       const img = new Image();
       img.src = getFrameSrc(i);
       img.onload = () => {
-        loadedCount++;
-        const pct = Math.round((loadedCount / TOTAL_FRAMES) * 100);
-        loaderText.textContent = `Loading VORTIX ${pct}%`;
-        loaderFill.style.width = `${pct}%`;
-
         if (i === 0) {
           canvas.width = img.naturalWidth;
           canvas.height = img.naturalHeight;
           drawFrame(0);
         }
-
-        if (loadedCount === TOTAL_FRAMES) {
-          setTimeout(() => loader.classList.add('hidden'), 200);
-        }
+        onFrameSettled();
+      };
+      img.onerror = () => {
+        onFrameSettled();
       };
       images[i] = img;
     }
@@ -353,19 +344,15 @@
     }
 
     function animate(now) {
-      // نرم‌سازی حرکت اسکرول
       currentProgress += (targetProgress - currentProgress) * 0.12;
       progressBar.style.width = `${currentProgress * 100}%`;
       scrollHint.style.opacity = currentProgress > 0.04 ? '0' : '0.85';
 
-      // بازه ۰ تا ۰.۸۵ برای انیمیشن پمپ و ۰.۸۵ تا ۱ برای رونمایی لوگو
       const videoProgress = Math.min(currentProgress / 0.85, 1);
       const scrollFrame = videoProgress * (TOTAL_FRAMES - 1);
 
-      // زوم سینمایی نرم روی بخش برش‌خورده (از ۱.۰۰ تا ۱.۱۴)
       const zoomFactor = 1 + Math.min(videoProgress / 0.55, 1) * 0.14;
 
-      // محو شدن پمپ در پایان برای نمایش لوگو
       const fadeOutStart = 0.84;
       let pumpOpacity = 1;
       if (currentProgress > fadeOutStart) {
@@ -375,7 +362,6 @@
       canvasWrap.style.transform = `scale(${zoomFactor.toFixed(4)})`;
       canvasWrap.style.opacity = pumpOpacity.toFixed(3);
 
-      // منطق چرخش مداوم هنگام توقف اسکرول در بازه کارکرد پمپ
       const isScrolling = (now - lastScrollTime) < 180;
       const inLoopZone = (scrollFrame >= LOOP_START_FRAME && scrollFrame <= LOOP_END_FRAME && currentProgress < fadeOutStart);
 
@@ -388,7 +374,6 @@
         drawFrame(scrollFrame);
       }
 
-      // کنترل کارت‌های متن و لوگوی نهایی
       if (currentProgress < 0.22) {
         setActiveCard(0);
         brandReveal.classList.remove('active');
